@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MBU Smart Transport</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+    body{background:#121212;color:#eee;overflow-x:hidden;scroll-behavior:smooth}
+
+    /* Hide main content until login */
+    #mainContent { display:none; }
+
+    /* Sign-in overlay with background image */
+    #signinPage {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: url('https://media.collegedekho.com/media/img/institute/crawled_images/None/_DSC5689.JPG?width=1080') no-repeat center center/cover;
+      display: flex; justify-content: center; align-items: center;
+      z-index: 9999;
+    }
+    #signinPage::before {
+      content: "";
+      position: absolute;
+      top:0; left:0; right:0; bottom:0;
+      background: rgba(0,0,0,0.8);
+      z-index: 1;
+    }
+    #signinPage .signin-card {
+      position: relative; z-index: 2;
+      background: #222; padding: 40px; border-radius: 12px;
+      max-width: 400px; width: 100%;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5); text-align: center;
+    }
+    #signinPage input {
+      width: 100%; padding: 12px; margin: 10px 0; border: none; border-radius: 8px;
+      background: #333; color: #fff;
+    }
+    #signinPage button {
+      width: 100%; padding: 12px; margin-top: 15px; border: none; border-radius: 25px;
+      background: #ffcc00; color: #000; font-weight: 600; cursor: pointer; transition: 0.3s;
+    }
+    #signinPage button:hover { background: #ffd633; }
+    #signinError { color: #ff4d4d; margin-top: 10px; font-weight: bold; }
+
+    /* Existing website styles */
+    header{
+      background:#1f1f1f;position:fixed;width:100%;top:0;z-index:999;
+      display:flex;align-items:center;justify-content:space-between;padding:12px 40px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.5);
+    }
+    header h1{color:#ffcc00;font-size:20px;display:flex;align-items:center;gap:10px}
+    header img{width:40px;height:40px;border-radius:50%}
+    nav a{color:#eee;margin:0 10px;text-decoration:none;font-weight:600;transition:0.3s;}
+    nav a:hover{color:#ffcc00}
+    section{padding:90px 20px;min-height:100vh}
+    /* Home */
+    #home{position:relative;background:url('https://c.pxhere.com/photos/aa/a6/automotive_blur_buildings_car_lights_cars_city_dark_drive-935332.jpg!d') no-repeat center center/cover; display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;}
+    #home::before{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:1;}
+    #home h2,#home p,#home .btn{position:relative;z-index:2}
+    /* About Section */
+    #about { position: relative; background: url('https://www.techworm.net/wp-content/uploads/2022/11/dark-abstract-theme-696x434.jpg') no-repeat center center/cover; color: #fff; } 
+    #about::before { content: ""; position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.6); z-index:1; }
+    #about h2,#about p{position: relative; z-index:2;}
+    /* Booking */
+    #booking { position: relative; background: url('https://wallpapers.com/images/hd/dark-theme-background-9ia9iwbwftd8ntp3.jpg') no-repeat center center/cover; color:#fff; }
+    #booking::before{content:""; position:absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.7); z-index:1;}
+    #booking h2,#booking form{position:relative; z-index:2;}
+    .btn{padding:12px 25px;border:none;border-radius:25px;background:#ffcc00;color:#000;font-weight:600;cursor:pointer;transition:0.3s;}
+    .btn:hover{background:#ffd633;transform:scale(1.05);}
+    .section-title{text-align:center;margin-bottom:25px;color:#ffcc00;font-size:26px}
+    .card{background:#1f1f1f;border-radius:15px;padding:20px;margin:15px;box-shadow:0 4px 15px rgba(0,0,0,0.3);transition:0.3s;}
+    .card:hover{transform:translateY(-5px)}
+    #booking .card:hover{transform:none}
+    #tracking {position: relative; background: url('https://wallpapers.com/images/hd/dark-theme-background-ow30fhvos4u9rg9a.jpg') no-repeat center center/cover; color:#fff;}
+    #tracking::before { content:""; position:absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.7); z-index:1;}
+    #tracking h2,#tracking #trackingInfo,#tracking #map,#tracking #stopAlerts{position: relative; z-index:2;}
+    #map {height:400px;width:100%;border-radius:15px;margin-top:20px}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px} 
+    .card img{width:100%;height:180px;object-fit:cover;border-radius:12px;margin-bottom:12px}
+    form input,form select,form textarea{width:100%;padding:12px;margin:10px 0;border:none;border-radius:8px;background:#222;color:#fff;}
+    .driver-card h4{color:#ffcc00;margin-bottom:8px}
+    .driver-img {width:100px;height:100px;border-radius:50%;object-fit:cover;margin-bottom:10px;border:3px solid #ffcc00;}
+    .rating{color:#ffd633;font-size:18px;margin:5px 0}
+    footer{background:#1f1f1f;text-align:center;padding:20px;color:#aaa}
+    @media(max-width:768px){header{flex-direction:column}nav{margin-top:10px}}
+  </style>
+</head>
+<body>
+
+<!-- Sign-in overlay -->
+<div id="signinPage">
+  <div class="signin-card">
+    <h2>Sign In</h2>
+    <input type="email" id="email" placeholder="Email (@mbu.asia)" required>
+    <input type="password" id="password" placeholder="Password" required>
+    <button id="signinBtn">Sign In</button>
+    <div id="signinError"></div>
+  </div>
+</div>
+
+<!-- Main content -->
+<div id="mainContent">
+
+<header>
+  <h1><img src="https://images.shiksha.com/mediadata/images/1702880545phpoFQTSG.jpeg" alt="Logo"> MBU Smart Transport</h1>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#booking">Booking</a>
+    <a href="#tracking">Tracking</a>
+    <a href="#services">Services</a>
+  </nav>
+</header>
+
+<section id="home">
+  <h2>Welcome to MBU Smart Transport 🚖</h2>
+  <p style="max-width:800px;margin-top:15px">
+    At MBU, we understand the daily struggles students face with transportation.  
+    Long waits, unpredictable fares, and safety concerns make commuting stressful.  
+    Our platform transforms this experience into something smooth, safe, and reliable.  
+    With live tracking, transparent pricing, and verified drivers, students can travel worry-free.  
+    Safety comes first, with SOS alerts and monitored routes ensuring peace of mind.  
+    Together, we’re building a transport system that is modern, fair, and student-friendly.  
+  </p>
+  <button class="btn" onclick="document.getElementById('booking').scrollIntoView({behavior:'smooth'})">Book a Ride</button>
+</section>
+
+<section id="about">
+  <h2 class="section-title">About & Safety</h2>
+  <p style="max-width:800px;margin:auto;text-align:center">
+    MBU Smart Transport ensures fairness with a <b>Virtual Auto Queue</b> 🚦 and smart alerts during rush hours.  
+    Our <b>Safety Guardian</b> monitors live rides and triggers alerts if autos deviate from the planned route.  
+    Students can pool rides, reducing fares and contributing to an eco-friendly system.  
+  </p>
+  <div class="about-cards" style="display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin-top:30px;position:relative;z-index:2;">
+    <div class="card" style="flex:1;min-width:220px;text-align:center;background:#222;padding:15px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.5);">
+      <h4>24/7 Availability</h4>
+      <p>Our drivers are available round the clock, ensuring safe rides anytime you need.</p>
+    </div>
+    <div class="card" style="flex:1;min-width:220px;text-align:center;background:#222;padding:15px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.5);">
+      <h4>Verified Drivers</h4>
+      <p>All drivers are verified with proper licenses and background checks for your safety.</p>
+    </div>
+    <div class="card" style="flex:1;min-width:220px;text-align:center;background:#222;padding:15px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.5);">
+      <h4>Eco-Friendly Rides</h4>
+      <p>Encourage pooling and reduce your carbon footprint while saving on fares.</p>
+    </div>
+  </div>
+  <p style="max-width:800px;margin:auto;text-align:center;margin-top:20px;">
+    <b>Safety Tips:</b><br>
+    ✅ Always share your ride with friends/family.<br>
+    ✅ Use the SOS button in emergencies.<br>
+    ✅ Report unsafe areas on the map to warn others.<br>
+    ✅ Trust verified drivers only.<br>
+  </p>
+</section>
+
+<section id="booking">
+  <h2 class="section-title">Book Your Ride</h2>
+  <div class="card" style="max-width:600px;margin:auto">
+    <form id="rideForm">
+      <input type="text" id="from" value="MBU Campus" required>
+      <select id="to" required>
+        <option value="">Select Destination</option>
+        <option value="13.6288,79.4192,Tirupati,150">Tirupati</option>
+        <option value="13.6323,79.4200,Bus Station,80">Bus Station</option>
+        <option value="13.6333,79.4215,Railway Station,90">Railway Station</option>
+      </select>
+      <input type="number" id="persons" placeholder="No. of Persons" required min="1" value="1">
+      <input type="datetime-local" id="time" required>
+      <select id="ride-type" required>
+        <option value="">Ride Type</option>
+        <option value="Single">Single</option>
+        <option value="Pool">Pool</option>
+      </select>
+      <button type="submit" class="btn">Confirm</button>
+    </form>
+  </div>
+</section>
+
+<section id="tracking">
+  <h2 class="section-title">Track Your Ride</h2>
+  <div id="trackingInfo"><p>No active ride yet.</p></div>
+  <div id="map"></div>
+  <button id="stopAlerts" class="btn" style="display:none;margin-top:15px;">Stop Alerts</button>
+</section>
+
+<section id="services">
+  <h2 class="section-title">Our Drivers</h2>
+  <div class="cards" style="display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin-bottom:30px;">
+    <div class="card driver-card" style="flex:1;max-width:300px;text-align:center">
+      <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="driver-img">
+      <h4>Ravi Kumar</h4>
+      <p>Auto No: AP03-1234</p>
+      <p>Contact: 9876543210</p>
+      <p>Available: 24/7</p>
+      <div class="rating">⭐⭐⭐⭐</div>
+    </div>
+    <div class="card driver-card" style="flex:1;max-width:300px;text-align:center">
+      <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="driver-img">
+      <h4>Suresh Reddy</h4>
+      <p>Auto No: AP03-5678</p>
+      <p>Contact: 9876543221</p>
+      <p>Available: 9AM - 11PM</p>
+      <div class="rating">⭐⭐⭐⭐⭐</div>
+    </div>
+    <div class="card driver-card" style="flex:1;max-width:300px;text-align:center">
+      <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="driver-img">
+      <h4>Manoj</h4>
+      <p>Auto No: AP03-9012</p>
+      <p>Contact: 9876543232</p>
+      <p>Available: 6AM - 10PM</p>
+      <div class="rating">⭐⭐⭐</div>
+    </div>
+  </div>
+  <div class="cards" style="display:flex;justify-content:center;gap:20px;flex-wrap:wrap;">
+    <div class="card driver-card" style="flex:1;max-width:300px;text-align:center">
+      <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="driver-img">
+      <h4>Arjun</h4>
+      <p>Auto No: AP03-4567</p>
+      <p>Contact: 9876543243</p>
+      <p>Available: 7AM - 9PM</p>
+      <div class="rating">⭐⭐⭐⭐</div>
+    </div>
+    <div class="card driver-card" style="flex:1;max-width:300px;text-align:center">
+      <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="driver-img">
+      <h4>Ramesh</h4>
+      <p>Auto No: AP03-7890</p>
+      <p>Contact: 9876543254</p>
+      <p>Available: 10AM - 8PM</p>
+      <div class="rating">⭐⭐⭐⭐⭐</div>
+    </div>
+    <div class="card driver-card" style="flex:1;max-width:300px;text-align:center">
+      <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="driver-img">
+      <h4>Krishna</h4>
+      <p>Auto No: AP03-1122</p>
+      <p>Contact: 9876543265</p>
+      <p>Available: 24/7</p>
+      <div class="rating">⭐⭐⭐</div>
+    </div>
+  </div>
+
+  <h3 style="color:#ffcc00;margin-top:40px;text-align:center">Feedback Form</h3>
+  <form style="max-width:600px;margin:auto">
+    <input type="text" placeholder="Your Name" required>
+    <input type="email" placeholder="Your Email" required>
+    <textarea rows="3" placeholder="Your Feedback" required></textarea>
+    <button class="btn" type="submit">Submit</button>
+  </form>
+</section>
+
+<footer>
+  <p>© 2025 MBU Smart Transport | Designed with ❤️ for Students</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+  // Sign-in logic
+  const signinBtn = document.getElementById('signinBtn');
+  signinBtn.addEventListener('click',()=>{
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const errorDiv = document.getElementById('signinError');
+
+    if(!email.endsWith('@mbu.asia')){
+      errorDiv.innerText = "Email must be a @mbu.asia account.";
+      return;
+    }
+    if(password.length < 4){
+      errorDiv.innerText = "Password must be at least 4 characters.";
+      return;
+    }
+
+    document.getElementById('signinPage').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+  });
+
+  // Ride booking & map tracking JS
+  document.getElementById("rideForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    const [lat,lng,dest,baseFare]=document.getElementById("to").value.split(",");
+    const persons=parseInt(document.getElementById("persons").value);
+    const time=document.getElementById("time").value;
+    const rideType=document.getElementById("ride-type").value;
+
+    let fare=parseInt(baseFare);
+    if(persons>1){ fare += (persons-1)*20; }
+
+    document.getElementById("trackingInfo").innerHTML=`
+      <p><strong>Destination:</strong> ${dest} (₹${fare})</p>
+      <p><strong>Ride Type:</strong> ${rideType}</p>
+      <p><strong>Time:</strong> ${new Date(time).toLocaleString()}</p>
+      <p id="ride-status" style="color:#ffcc00;font-weight:bold"></p>
+    `;
+    initMap([13.6288,79.4192],[parseFloat(lat),parseFloat(lng)]);
+  });
+
+  let map,driverMarker,destMarker,interval,alertTimer;
+  function initMap(start,destination){
+    if(map){map.remove();}
+    if(interval){clearInterval(interval);}
+    if(alertTimer){clearInterval(alertTimer);}
+    map=L.map("map").setView(start,14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"}).addTo(map);
+
+    driverMarker=L.marker(start,{title:"Driver"}).addTo(map);
+    destMarker=L.marker(destination,{title:"Destination"}).addTo(map);
+
+    let step=0;
+    interval=setInterval(()=>{
+      step+=0.05;
+      if(step>=1){
+        clearInterval(interval);
+        driverMarker.setLatLng(destination).bindPopup("✅ Ride Completed!").openPopup();
+        document.getElementById("ride-status").innerText="✅ Ride completed";
+
+        alert("Driver has reached the destination!");
+        alertTimer = setInterval(()=>{
+          alert("Reminder: Driver has reached the destination.");
+        }, 5*60*1000);
+
+        document.getElementById("stopAlerts").style.display="inline-block";
+        return;
+      }
+      const lat=start[0]+(destination[0]-start[0])*step;
+      const lng=start[1]+(destination[1]-start[1])*step;
+      driverMarker.setLatLng([lat,lng]);map.panTo([lat,lng]);
+    },1000);
+  }
+
+  document.getElementById("stopAlerts").addEventListener("click",()=>{
+    if(alertTimer){clearInterval(alertTimer);}
+    document.getElementById("stopAlerts").style.display="none";
+    alert("✅ Alerts stopped.");
+  });
+</script>
+
+</body>
+</html>
